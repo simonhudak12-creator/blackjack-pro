@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111318">
+<title>Blackjack Pro</title>
+<style>
+  :root{
+    --bg:#111318; --panel:#202329; --panel-light:#2a2e36; --hover:#353a44;
+    --gold:#b58a36; --gold-bright:#d9ae55; --white:#ffffff;
+    --green:#22c55e; --red:#ef4444; --gray:#8a8f99; --dark-gray:#3a3e46;
+    --felt:#143a2a; --card-face:#f5f3ec; --card-back:#8e2b2b;
+    --black-suit:#1a1a1a; --red-suit:#c02b2b; --line:#25282e;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--white);
+    font-family:"Segoe UI",Arial,Helvetica,sans-serif; min-height:100%;}
+  body{display:flex; flex-direction:column; align-items:center;}
+  #app{width:100%; max-width:1180px; padding:18px 16px 40px; min-height:100vh;
+    display:flex; flex-direction:column;}
+  .screen{display:none; flex:1; flex-direction:column;}
+  .screen.active{display:flex;}
+  h1{font-size:clamp(30px,7vw,64px); letter-spacing:2px; margin:0; color:var(--gold);
+    text-align:center; font-weight:800;}
+  h2{font-size:clamp(18px,3.4vw,28px); margin:0 0 14px; text-align:center; font-weight:700;}
+  .sub{color:var(--gray); text-align:center; font-size:clamp(12px,2.4vw,16px);
+    letter-spacing:1px; margin:8px 0 0;}
+  .muted{color:var(--gray);}
+  .small{font-size:13px;}
+  .center{text-align:center;}
+  .row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+  .col{display:flex; flex-direction:column; gap:12px;}
+  .spacer{flex:1;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  .btn{background:var(--panel-light); border:1px solid var(--dark-gray); color:var(--white);
+    border-radius:12px; padding:14px 20px; font-size:17px; font-weight:700;
+    letter-spacing:.5px; transition:background .12s,border-color .12s,transform .06s;}
+  .btn:hover{background:var(--hover); border-color:var(--gold);}
+  .btn:active{transform:scale(.98);}
+  .btn.gold{background:var(--gold); border-color:var(--gold); color:#1a1d22;}
+  .btn.gold:hover{background:var(--gold-bright); border-color:var(--gold-bright);}
+  .btn.big{font-size:clamp(18px,3.6vw,30px); padding:22px 20px; width:100%; max-width:460px;}
+  .btn.small{padding:9px 14px; font-size:14px; border-radius:9px;}
+  .btn:disabled{opacity:.35; cursor:not-allowed; transform:none;}
+  .btn:disabled:hover{background:var(--panel-light); border-color:var(--dark-gray);}
+  .panel{background:var(--panel); border:1px solid #33373f; border-radius:18px; padding:18px;}
+  .menu-wrap{display:flex; flex-direction:column; align-items:center; gap:16px; margin-top:26px;}
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-bottom:14px; flex-wrap:wrap;}
+  .topbar .title{color:var(--gold); font-weight:800; letter-spacing:1px;
+    font-size:clamp(16px,3vw,24px);}
+  .badge{background:var(--panel-light); border:1px solid var(--dark-gray); border-radius:999px;
+    padding:6px 14px; font-size:13px; color:var(--gray);}
+  .badge b{color:var(--white);}
+  /* cards */
+  .card{width:clamp(52px,11vw,78px); height:clamp(74px,15.5vw,110px); background:var(--card-face);
+    border-radius:9px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--black-suit); font-weight:800; box-shadow:0 3px 8px rgba(0,0,0,.45);
+    font-size:clamp(18px,4vw,30px); line-height:1;}
+  .card.red{color:var(--red-suit);}
+  .card .suit{font-size:clamp(14px,3vw,24px); margin-top:4px;}
+  .card.back{background:repeating-linear-gradient(45deg,var(--card-back),var(--card-back) 6px,#6e1f1f 6px,#6e1f1f 12px);}
+  .hand{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; min-height:10px;}
+  .felt{background:var(--felt); border-radius:18px; padding:18px; border:1px solid #1d4a37;}
+  .label{color:var(--gray); font-size:13px; letter-spacing:1.5px; text-transform:uppercase;
+    margin-bottom:8px; text-align:center;}
+  .big-num{font-size:clamp(40px,10vw,72px); font-weight:800; line-height:1;}
+  .count-pill{display:inline-block; background:var(--panel-light); border:1px solid var(--dark-gray);
+    border-radius:999px; padding:8px 18px; font-weight:700; font-size:clamp(14px,3vw,18px);}
+  .feedback{border-radius:14px; padding:14px 16px; margin-top:14px; font-size:15px; line-height:1.45;}
+  .feedback.ok{background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.5);}
+  .feedback.bad{background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.5);}
+  .feedback .verdict{font-weight:800; letter-spacing:1px; margin-bottom:6px;}
+  .ok-text{color:var(--green);} .bad-text{color:var(--red);}
+  .answers{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:16px;}
+  .answers .btn{padding:18px 8px; font-size:clamp(14px,2.8vw,18px);}
+  /* charts */
+  .chart-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:8px;}
+  table.chart{border-collapse:collapse; margin:0 auto; font-size:clamp(10px,1.9vw,15px);}
+  table.chart th,table.chart td{border:1px solid #33373f; padding:5px 7px; text-align:center;
+    min-width:34px; white-space:nowrap;}
+  table.chart th{background:var(--panel-light); color:var(--white); font-weight:700;}
+  table.chart td.rowhead{background:var(--panel-light); font-weight:700; text-align:left;}
+  table.chart td.H{background:#2b3a52;} table.chart td.S{background:#7a2b2b;}
+  table.chart td.D{background:#7a5a1f;} table.chart td.Ds{background:#5c4a1f;}
+  table.chart td.SUR{background:#4a2b5c;}
+  table.chart td.Y{background:#1f5c3a;} table.chart td.N{background:#3a3e46;}
+  table.chart td.YN{background:#2f5c4a;}
+  table.chart td.idx{background:#1f4a5c; font-weight:700;}
+  table.chart td.blank{background:#1a1d22;}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:14px;
+    font-size:12px; color:var(--gray);}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .swatch{width:14px; height:14px; border-radius:3px; display:inline-block;}
+  /* stats */
+  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px;}
+  .stat{background:var(--panel-light); border-radius:14px; padding:14px; text-align:center;}
+  .stat .v{font-size:clamp(22px,5vw,34px); font-weight:800;}
+  .stat .k{color:var(--gray); font-size:12px; letter-spacing:1px; margin-top:4px; text-transform:uppercase;}
+  .list{max-height:340px; overflow-y:auto; margin-top:10px;}
+  .list-row{display:flex; justify-content:space-between; gap:10px; padding:9px 4px;
+    border-bottom:1px solid var(--line); font-size:14px;}
+  .list-row:last-child{border-bottom:none;}
+  .tabs{display:flex; gap:8px; justify-content:center; margin-bottom:14px; flex-wrap:wrap;}
+  .tabs .btn.active{background:var(--gold); border-color:var(--gold); color:#1a1d22;}
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+    background:var(--panel-light); border:1px solid var(--gold); color:var(--white);
+    padding:12px 20px; border-radius:12px; font-size:14px; opacity:0; pointer-events:none;
+    transition:opacity .2s; z-index:50; max-width:90vw; text-align:center;}
+  .toast.show{opacity:1;}
+  .footer-note{color:#5a5f68; font-size:12px; text-align:center; margin-top:22px;}
+  .keys{color:#5a5f68; font-size:12px; text-align:center; margin-top:10px; line-height:1.7;}
+  .bookmark{position:absolute; top:18px; right:18px;}
+  .menu-relative{position:relative;}
+  .dropdown{position:absolute; top:64px; right:0; background:var(--panel); border:2px solid var(--gold);
+    border-radius:12px; padding:8px; min-width:230px; z-index:20; display:none;}
+  .dropdown.open{display:block;}
+  .dropdown button{display:flex; justify-content:space-between; width:100%; padding:12px 14px;
+    border-radius:8px; font-size:15px; font-weight:700; letter-spacing:.5px;}
+  .dropdown button:hover{background:var(--hover);}
+  .dropdown .k{color:var(--gray); font-weight:700;}
+  .confirm{background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.5); border-radius:12px;
+    padding:14px; margin-top:12px;}
+  /* charts: the first column stays put while the ten up-cards scroll */
+  table.chart td.rowhead, table.chart th:first-child{position:sticky; left:0; z-index:2;}
+  table.chart th:first-child{z-index:3; background:var(--panel-light);}
+  table.chart td.idx{color:#ffe800; font-weight:800;}
+  .dealer-row{display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center;}
+  .big-time{font-variant-numeric:tabular-nums;}
+  @media (min-width:760px){
+    #app{padding:24px 28px 48px;}
+    .felt{padding:26px;}
+    .list{max-height:420px;}
+  }
+  @media (hover:hover){ .btn{transition:background .12s,border-color .12s,transform .06s;} }
+  @media (max-width:520px){
+    #app{padding:10px 10px 26px;}
+    .panel{padding:12px; border-radius:14px;}
+    .felt{padding:12px; border-radius:14px;}
+    .btn{border-radius:11px; padding:13px 16px; font-size:16px;}
+    .btn.big{padding:17px 14px;}
+    .btn.small{padding:8px 11px; font-size:13px;}
+    .topbar{gap:8px; margin-bottom:10px;}
+    .topbar .badge{font-size:12px; padding:5px 10px;}
+    .stat{padding:10px; border-radius:11px;}
+    .stat .v{font-size:22px;}
+    .stat .k{font-size:11px;}
+    .answers{grid-template-columns:repeat(2,1fr); gap:8px;}
+    .answers .btn{padding:15px 6px;}
+    .card{width:clamp(46px,13vw,64px); height:clamp(66px,18vw,92px);}
+    table.chart th,table.chart td{padding:4px 5px; min-width:30px; font-size:12px;}
+    .legend{font-size:11px; gap:10px;}
+    .bookmark{top:12px; right:12px;}
+    .dropdown{top:56px; min-width:200px;}
+    .feedback{padding:12px; font-size:14px;}
+    .count-pill{padding:7px 14px;}
+    .keys{font-size:11px;}
+    .list-row{font-size:13px; padding:8px 2px;}
+  }
+  /* the through-the-deck drill on a phone: the card is the whole point */
+  @media (max-width:520px){
+    .td-felt{min-height:230px !important;}
+    .td-card .card{width:clamp(84px,26vw,120px); height:clamp(120px,37vw,172px);
+      font-size:clamp(26px,8vw,44px); border-radius:12px;}
+    .td-card .card .suit{font-size:clamp(22px,6.5vw,38px);}
+    .td-time .v{font-size:clamp(30px,11vw,44px) !important;}
+  }
+  @media (min-width:760px){
+    .td-felt{min-height:300px !important;}
+    .td-card .card{width:150px; height:214px; font-size:52px; border-radius:14px;}
+    .td-card .card .suit{font-size:44px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= MAIN MENU ================= -->
+  <section class="screen active menu-relative" id="screen-menu">
+    <div class="bookmark">
+      <button class="btn small" id="bookmark-btn" title="Strategy charts">🔖 Charts</button>
+      <div class="dropdown" id="bookmark-dropdown">
+        <button data-chart="basic"><span>BASIC STRATEGY</span><span class="k">1</span></button>
+        <button data-chart="deviations"><span>DEVIATIONS</span><span class="k">2</span></button>
+      </div>
+    </div>
+    <div style="margin-top:40px">
+      <h1>BLACKJACK PRO</h1>
+      <p class="sub">PLAY &nbsp;•&nbsp; PRACTICE &nbsp;•&nbsp; COUNT</p>
+    </div>
+    <div class="menu-wrap">
+      <button class="btn gold big" data-go="play">PLAY</button>
+      <button class="btn big" data-go="cardcount">CARDCOUNT PROGRAM</button>
+      <button class="btn big" data-go="trainer">TRAINER</button>
+    </div>
+    <div class="spacer"></div>
+    <p class="footer-note">Educational practice only — no real money involved</p>
+    <p class="keys">1 Play &nbsp; 2 Cardcount &nbsp; 3 Trainer &nbsp; C Charts</p>
+  </section>
+
+  <!-- ================= PLAY (table) ================= -->
+  <section class="screen" id="screen-play">
+    <div class="topbar">
+      <button class="btn small" data-go="menu">← Menu</button>
+      <span class="title">PLAY</span>
+      <span class="badge" id="play-shoe">Shoe: <b>—</b></span>
+    </div>
+    <div id="play-body"></div>
+  </section>
+
+  <!-- ================= CARDCOUNT ================= -->
+  <section class="screen" id="screen-cardcount">
+    <div class="topbar">
+      <button class="btn small" data-go="menu">← Menu</button>
+      <span class="title">CARDCOUNT PROGRAM</span>
+      <span class="badge" id="cc-decks">—</span>
+    </div>
+    <div id="cc-body"></div>
+  </section>
+
+  <!-- ================= TRAINER MENU ================= -->
+  <section class="screen" id="screen-trainer">
+    <div class="topbar">
+      <button class="btn small" data-go="menu">← Menu</button>
+      <span class="title">TRAINER</span>
+      <span class="badge" id="trainer-badge">—</span>
+    </div>
+    <div class="menu-wrap">
+      <button class="btn big" data-train="basic">1 &nbsp; BASIC STRATEGY</button>
+      <button class="btn big" data-train="deviations">2 &nbsp; DEVIATIONS</button>
+      <button class="btn big" data-train="stats">3 &nbsp; STATISTICS</button>
+      <button class="btn big" id="review-btn" data-train="review">4 &nbsp; REVIEW MY MISTAKES</button>
+      <button class="btn big" data-train="through_deck">5 &nbsp; THROUGH THE DECK</button>
+    </div>
+  </section>
+
+  <!-- ================= DRILL ================= -->
+  <section class="screen" id="screen-drill">
+    <div class="topbar">
+      <button class="btn small" data-go="trainer">← Trainer</button>
+      <span class="title" id="drill-title">DRILL</span>
+      <span class="badge" id="drill-badge">—</span>
+    </div>
+    <div id="drill-body"></div>
+  </section>
+
+  <!-- ================= STATISTICS ================= -->
+  <section class="screen" id="screen-stats">
+    <div class="topbar">
+      <button class="btn small" data-go="trainer">← Trainer</button>
+      <span class="title">STATISTICS</span>
+      <span class="badge">saved on this device</span>
+    </div>
+    <div id="stats-body"></div>
+  </section>
+
+  <!-- ================= THROUGH THE DECK ================= -->
+  <section class="screen" id="screen-through">
+    <div class="topbar">
+      <button class="btn small" data-go="trainer">← Trainer</button>
+      <span class="title">THROUGH THE DECK</span>
+      <span class="badge" id="td-badge">—</span>
+    </div>
+    <div id="td-body"></div>
+  </section>
+
+  <!-- ================= COUNT TIMES ================= -->
+  <section class="screen" id="screen-times">
+    <div class="topbar">
+      <button class="btn small" data-go="through_deck">← Back</button>
+      <span class="title">COUNT-TIMES</span>
+      <span class="badge">last 20 decks</span>
+    </div>
+    <div id="times-body"></div>
+  </section>
+
+  <!-- ================= CHARTS ================= -->
+  <section class="screen" id="screen-chart">
+    <div class="topbar">
+      <button class="btn small" data-go="menu">← Menu</button>
+      <span class="title" id="chart-title">CHART</span>
+      <span class="badge">
+        <button class="btn small" data-chart="basic">1 Basic</button>
+        <button class="btn small" data-chart="deviations">2 Deviations</button>
+      </span>
+    </div>
+    <div id="chart-body"></div>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   Blackjack Pro — web edition
+   A direct port of the Python/Pygame app (strategy.py, trainer.py,
+   through_deck.py, cardcount.py).  No build step, no server: open the file.
+   ========================================================================= */
+
+/* ------------------------------------------------------------------ utils */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, ms = 2200) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* --------------------------------------------------------------- storage */
+const Store = {
+  get(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  },
+  remove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+};
+
+/* =========================================================================
+   CARDS, HANDS, DECK  (blackjack.py)
+   ========================================================================= */
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const SUITS = ["S","H","D","C"];
+const SUIT_CHAR = { S:"♠", H:"♥", D:"♦", C:"♣" };
+
+function cardValue(rank) {
+  if (rank === "A") return 11;
+  if (rank === "K" || rank === "Q" || rank === "J" || rank === "10") return 10;
+  return parseInt(rank, 10);
+}
+function hiLoValue(rank) {
+  if (["2","3","4","5","6"].includes(rank)) return 1;
+  if (["7","8","9"].includes(rank)) return 0;
+  return -1;
+}
+function makeCard(rank, suit) { return { rank, suit }; }
+function cardText(c) { return c.rank + c.suit; }
+
+function handValue(cards) {
+  let total = cards.reduce((s, c) => s + cardValue(c.rank), 0);
+  let aces = cards.filter(c => c.rank === "A").length;
+  while (total > 21 && aces > 0) { total -= 10; aces -= 1; }
+  return total;
+}
+function handIsSoft(cards) {
+  let total = cards.reduce((s, c) => s + cardValue(c.rank), 0);
+  let aces = cards.filter(c => c.rank === "A").length;
+  while (total > 21 && aces > 0) { total -= 10; aces -= 1; }
+  return aces > 0 && total <= 21;
+}
+function isBlackjack(cards) { return cards.length === 2 && handValue(cards) === 21; }
+
+class Deck {
+  constructor(deckCount = 6, rng = Math.random) {
+    this.deckCount = deckCount;
+    this.rng = rng;
+    this.cards = [];
+    this.reset();
+  }
+  reset() {
+    this.cards = [];
+    for (let d = 0; d < this.deckCount; d++)
+      for (const suit of SUITS)
+        for (const rank of RANKS)
+          this.cards.push(makeCard(rank, suit));
+    this.shuffle();
+  }
+  shuffle() {
+    for (let i = this.cards.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
+    }
+  }
+  draw() {
+    if (!this.cards.length) { this.reset(); this.reshuffled = true; }
+    return this.cards.pop();
+  }
+  get left() { return this.cards.length; }
+}
+
+/* =========================================================================
+   STRATEGY CHARTS  (strategy.py — transcribed cell by cell)
+   ========================================================================= */
+const H = "H", S = "S", D = "D", DS = "Ds", SUR = "SUR";
+const Y = "Y", N = "N", YN = "Y/N";
+const BLANK = "";
+/* The rows of both charts, in the order the PDFs print them (top first).
+   Plain objects keep their keys in this order in every browser, but the order
+   is written out here so a reader can see it and so the chart can never be
+   drawn upside down. */
+const ROW_ORDER = {
+  pair: ["A,A", "T,T", "9,9", "8,8", "7,7", "6,6", "5,5", "4,4", "3,3", "2,2"],
+  soft: ["A,9", "A,8", "A,7", "A,6", "A,5", "A,4", "A,3", "A,2"],
+  hard: ["17", "16", "15", "14", "13", "12", "11", "10", "9", "8"],
+  surrender: ["16", "15"]
+};
+const UP_CARDS = ["2","3","4","5","6","7","8","9","10","A"];
+
+const BASIC_STRATEGY = {
+  pair: {
+    "A,A": [Y,Y,Y,Y,Y,Y,Y,Y,Y,Y],
+    "T,T": [N,N,N,N,N,N,N,N,N,N],
+    "9,9": [Y,Y,Y,Y,Y,N,Y,Y,N,N],
+    "8,8": [Y,Y,Y,Y,Y,Y,Y,Y,Y,Y],
+    "7,7": [Y,Y,Y,Y,Y,Y,N,N,N,N],
+    "6,6": [YN,Y,Y,Y,Y,N,N,N,N,N],
+    "5,5": [N,N,N,N,N,N,N,N,N,N],
+    "4,4": [N,N,N,YN,YN,N,N,N,N,N],
+    "3,3": [YN,YN,Y,Y,Y,Y,N,N,N,N],
+    "2,2": [YN,YN,Y,Y,Y,Y,N,N,N,N]
+  },
+  soft: {
+    "A,9": [S,S,S,S,S,S,S,S,S,S],
+    "A,8": [S,S,S,S,S,S,S,S,S,S],
+    "A,7": [S,DS,DS,DS,DS,S,S,H,H,H],
+    "A,6": [H,D,D,D,D,H,H,H,H,H],
+    "A,5": [H,H,D,D,D,H,H,H,H,H],
+    "A,4": [H,H,D,D,D,H,H,H,H,H],
+    "A,3": [H,H,H,D,D,H,H,H,H,H],
+    "A,2": [H,H,H,D,D,H,H,H,H,H]
+  },
+  hard: {
+    "17": [S,S,S,S,S,S,S,S,S,S],
+    "16": [S,S,S,S,S,H,H,H,H,H],
+    "15": [S,S,S,S,S,H,H,H,H,H],
+    "14": [S,S,S,S,S,H,H,H,H,H],
+    "13": [S,S,S,S,S,H,H,H,H,H],
+    "12": [H,H,S,S,S,H,H,H,H,H],
+    "11": [D,D,D,D,D,D,D,D,D,H],
+    "10": [D,D,D,D,D,D,D,D,H,H],
+    "9":  [H,D,D,D,D,H,H,H,H,H],
+    "8":  [H,H,H,H,H,H,H,H,H,H]
+  },
+  surrender: {
+    "16": [BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,SUR,SUR,SUR],
+    "15": [BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,SUR,SUR],
+    "14": [BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK]
+  },
+  insurance: N
+};
+
+const DEVIATION = {
+  pair: {
+    "A,A": [Y,Y,Y,Y,Y,Y,Y,Y,Y,Y],
+    "T,T": [N,N,"6+","5+","4+",N,N,N,N,N],
+    "9,9": [Y,Y,Y,Y,Y,N,Y,Y,N,N],
+    "8,8": [Y,Y,Y,Y,Y,Y,Y,Y,Y,Y],
+    "7,7": [Y,Y,Y,Y,Y,Y,N,N,N,N],
+    "6,6": [YN,Y,Y,Y,Y,N,N,N,N,N],
+    "5,5": [N,N,N,N,N,N,N,N,N,N],
+    "4,4": [N,N,N,YN,YN,N,N,N,N,N],
+    "3,3": [YN,YN,Y,Y,Y,Y,N,N,N,N],
+    "2,2": [YN,YN,Y,Y,Y,Y,N,N,N,N]
+  },
+  soft: {
+    "A,9": [S,S,S,S,S,S,S,S,S,S],
+    "A,8": [S,S,"3+","1+","1+",S,S,S,S,S],
+    "A,7": [DS,DS,DS,DS,DS,S,S,H,H,H],
+    "A,6": ["1+",D,D,D,D,H,H,H,H,H],
+    "A,5": [H,H,D,D,D,H,H,H,H,H],
+    "A,4": [H,H,D,D,D,H,H,H,H,H],
+    "A,3": [H,H,H,D,D,H,H,H,H,H],
+    "A,2": [H,H,H,D,D,H,H,H,H,H]
+  },
+  hard: {
+    "17": [S,S,S,S,S,S,S,S,S,S],
+    "16": [S,S,S,S,S,H,H,"4+","0+",H],
+    "15": [S,S,S,S,S,H,H,H,"4+",H],
+    "14": [S,S,S,S,S,H,H,H,H,H],
+    "13": ["-1-",S,S,S,S,H,H,H,H,H],
+    "12": ["3+","2+","0-",S,S,H,H,H,H,H],
+    "11": [D,D,D,D,D,D,D,D,D,"1+"],
+    "10": [D,D,D,D,D,D,D,D,"4+","4+"],
+    "9":  ["1+",D,D,D,D,"3+",H,H,H,H],
+    "8":  [H,H,H,H,"2+",H,H,H,H,H]
+  },
+  surrender: {
+    "16": [BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,"4+","-1-"],
+    "15": [BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,"2+","0-","2+"],
+    "14": [BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK,BLANK]
+  },
+  insurance: "3+"
+};
+
+const PLAIN = new Set([H, S, D, DS, SUR, Y, N, YN]);
+
+function isIndex(cell) { return !!cell && !PLAIN.has(cell); }
+
+function parseIndex(cell) {
+  if (cell.endsWith("+")) {
+    const number = parseInt(cell.slice(0, -1), 10);
+    return number === 0 ? [0, "positive"] : [number, "above"];
+  }
+  if (cell.endsWith("-")) {
+    const body = cell.slice(0, -1);
+    const number = body ? parseInt(body, 10) : 0;
+    return number === 0 ? [0, "negative"] : [number, "below"];
+  }
+  throw new Error("not an index cell: " + cell);
+}
+
+function indexLabel(cell) {
+  if (!isIndex(cell)) return "";
+  const [number, kind] = parseIndex(cell);
+  if (kind === "positive") return "any positive running count (0+)";
+  if (kind === "negative") return "any negative running count (0-)";
+  if (kind === "above") return "true count +" + number + " and above";
+  return "true count -" + Math.abs(number) + " and below";
+}
+
+function indexApplies(cell, trueCount, runningSign) {
+  const [number, kind] = parseIndex(cell);
+  if (kind === "positive") return runningSign === "positive";
+  if (kind === "negative") return runningSign === "negative";
+  if (kind === "above") return trueCount >= number;
+  return trueCount <= number;
+}
+
+function baseDecision(section, key, up) {
+  return BASIC_STRATEGY[section][key][UP_CARDS.indexOf(up)];
+}
+function deviationCell(section, key, up) {
+  return DEVIATION[section][key][UP_CARDS.indexOf(up)];
+}
+function surrenderKey(section, key) {
+  if (section !== "hard") return "";
+  key = String(key);
+  if (!(key in BASIC_STRATEGY.surrender)) return "";
+  return key;
+}
+function surrenders(section, key, up, trueCount, runningSign) {
+  const row = surrenderKey(section, key);
+  if (!row) return false;
+  const dev = deviationCell("surrender", row, up);
+  if (isIndex(dev)) {
+    if (indexApplies(dev, trueCount, runningSign)) return true;
+    return baseDecision("surrender", row, up) === SUR;
+  }
+  return baseDecision("surrender", row, up) === SUR;
+}
+
+function flip(base, dev) {
+  parseIndex(dev);
+  const table = { S:"H", H:"S", D:"H", Ds:"S", SUR:"S", Y:"N", N:"Y", "Y/N":"N" };
+  if (base in table) return table[base];
+  throw new Error("cannot deviate from " + base + " with " + dev);
+}
+function deviationDecision(base, dev) { return flip(base, dev); }
+
+function decide(section, key, up, trueCount, runningSign, das = true) {
+  if (section === "surrender") {
+    if (surrenders("hard", key, up, trueCount, runningSign)) {
+      const dev = deviationCell("surrender", key, up);
+      if (isIndex(dev) && indexApplies(dev, trueCount, runningSign)
+          && baseDecision("surrender", key, up) !== SUR) {
+        return { cell: dev, decision: SUR, source: "deviation", deviation: dev };
+      }
+      return { cell: SUR, decision: SUR, source: "basic", deviation: "" };
+    }
+    return { cell: S, decision: S, source: "basic", deviation: "" };
+  }
+  if (surrenders(section, key, up, trueCount, runningSign)) {
+    const dev = deviationCell("surrender", surrenderKey(section, key), up);
+    const deviation = isIndex(dev) ? dev : "";
+    return { cell: SUR, decision: SUR,
+             source: deviation ? "deviation" : "basic", deviation };
+  }
+  const base = baseDecision(section, key, up);
+  const dev = deviationCell(section, key, up);
+  if (isIndex(dev) && indexApplies(dev, trueCount, runningSign)) {
+    return { cell: dev, decision: flip(base, dev), source: "deviation", deviation: dev };
+  }
+  return { cell: base, decision: base, source: "basic", deviation: "" };
+}
+
+/* =========================================================================
+   TRAINER  (trainer.py)
+   ========================================================================= */
+const DECKS = 8;
+const DAS_OFFERED = true;
+const TRIVIAL_HARD_LOW = 7;
+const TRIVIAL_HARD_HIGH = 13;
+const MAIN_ACTIONS = ["HIT","STAND","DOUBLE","SPLIT","SURRENDER"];
+const MEMORY_LENGTH = 3;
+const MISTAKE_PULL = 1.9;
+
+const CELL_TO_ACTION = {
+  [H]: "HIT", [S]: "STAND", [D]: "DOUBLE", [DS]: "DOUBLE",
+  [SUR]: "SURRENDER", [Y]: "SPLIT", [N]: null, [YN]: "SPLIT"
+};
+
+function situationKey(section, key, up) {
+  if (section === "insurance" || section === "even money") return section + " vs " + up;
+  if (section === "pair") return "pair of " + key[0] + "s vs " + up;
+  if (section === "soft") return "soft " + (11 + parseInt(key.split(",")[1], 10)) + " vs " + up;
+  return "hard " + key + " vs " + up;
+}
+
+function cardOf(rank, rng) { return makeCard(rank, SUITS[Math.floor(rng() * SUITS.length)]); }
+
+function isTrivial(section, key, cells) {
+  if (section !== "hard") return false;
+  const total = parseInt(key, 10);
+  if (Number.isNaN(total)) return false;
+  if (!(total <= TRIVIAL_HARD_LOW || total >= TRIVIAL_HARD_HIGH)) return false;
+  const plain = new Set(cells.filter(c => c));
+  if (plain.size !== 1) return false;
+  return !isIndex(Array.from(plain)[0]);
+}
+
+function pairRank(card) { return ["10","J","Q","K"].includes(card.rank) ? "10" : card.rank; }
+
+function pairOf(rank, rng) {
+  const suits = SUITS.slice();
+  for (let i = suits.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [suits[i], suits[j]] = [suits[j], suits[i]];
+  }
+  const [s1, s2] = suits;
+  if (rank === "10") {
+    const combos = [["10","10"],["10","J"],["J","Q"],["Q","K"],["K","10"]];
+    const [a, b] = combos[Math.floor(rng() * combos.length)];
+    return [makeCard(a, s1), makeCard(b, s2)];
+  }
+  return [makeCard(rank, s1), makeCard(rank, s2)];
+}
+
+/* ------------------------------------------------------- statistics store */
+class TrainerStats {
+  constructor(kind) {
+    this.kind = kind;                 // "basic" | "deviations"
+    this.key = "bjp_trainer_" + kind;
+    this.reset();
+    this.load();
+  }
+  reset() {
+    this.attempts = 0; this.correct = 0; this.wrong = 0;
+    this.streak = 0; this.bestStreak = 0;
+    this.situations = {};
+    this.lastQuestions = [];
+  }
+  toDict() {
+    return {
+      version: 1, kind: this.kind,
+      attempts: this.attempts, correct: this.correct, wrong: this.wrong,
+      streak: this.streak, best_streak: this.bestStreak,
+      situations: this.situations,
+      last_questions: this.lastQuestions.slice(-20)
+    };
+  }
+  load() {
+    const data = Store.get(this.key, null);
+    if (!data || typeof data !== "object" || data.kind !== this.kind) return false;
+    this.attempts = data.attempts | 0;
+    this.correct = data.correct | 0;
+    this.wrong = data.wrong | 0;
+    this.streak = data.streak | 0;
+    this.bestStreak = data.best_streak | 0;
+    this.situations = data.situations || {};
+    this.lastQuestions = data.last_questions || [];
+    return true;
+  }
+  save() { Store.set(this.key, this.toDict()); }
+  situation(key) {
+    if (!this.situations[key]) {
+      this.situations[key] = { attempts: 0, correct: 0, wrong: 0, streak: 0, last: "" };
+    }
+    return this.situations[key];
+  }
+  record(key, wasCorrect, questionId = "", deviation = null, memory = null) {
+    if (memory) memory.record(key, this.kind, wasCorrect);
+    const entry = this.situation(key);
+    entry.attempts += 1;
+    entry.streak = wasCorrect ? (entry.streak || 0) + 1 : 0;
+    if (wasCorrect) {
+      entry.correct += 1; entry.last = "correct";
+      this.correct += 1; this.streak += 1;
+      this.bestStreak = Math.max(this.bestStreak, this.streak);
+    } else {
+      entry.wrong += 1; entry.last = "wrong";
+      this.wrong += 1; this.streak = 0;
+    }
+    if (deviation !== null) {
+      entry.deviation_attempts = (entry.deviation_attempts || 0) + 1;
+      if (wasCorrect) entry.deviation_correct = (entry.deviation_correct || 0) + 1;
+    }
+    this.attempts += 1;
+    if (questionId) {
+      this.lastQuestions.push(questionId);
+      this.lastQuestions = this.lastQuestions.slice(-20);
+    }
+    this.save();
+  }
+  accuracy() { return this.attempts ? Math.round(100 * this.correct / this.attempts) : null; }
+  formatAccuracy() { const a = this.accuracy(); return a === null ? "---" : a + "%"; }
+  situationAccuracy(key) {
+    const e = this.situations[key];
+    if (!e || !e.attempts) return null;
+    return Math.round(100 * e.correct / e.attempts);
+  }
+  mastered(minimum = 3) {
+    return Object.keys(this.situations)
+      .filter(k => (this.situations[k].streak || 0) >= minimum).sort();
+  }
+  masteredAccuracy(minimum = 3, floor = 90) {
+    return Object.keys(this.situations).filter(k => {
+      const v = this.situations[k];
+      return (v.attempts || 0) >= minimum
+        && 100 * v.correct / v.attempts >= floor
+        && (v.streak || 0) >= 2;
+    }).sort();
+  }
+  needsWork() {
+    const out = Object.entries(this.situations).filter(([, v]) => v.wrong);
+    out.sort((a, b) => (b[1].wrong - a[1].wrong)
+      || (a[1].correct / Math.max(1, a[1].attempts)) - (b[1].correct / Math.max(1, b[1].attempts)));
+    return out.map(([k]) => k);
+  }
+  mostPractised(count = 5) {
+    return Object.entries(this.situations)
+      .sort((a, b) => (b[1].attempts || 0) - (a[1].attempts || 0))
+      .filter(([, v]) => v.attempts).slice(0, count).map(([k]) => k);
+  }
+  weight(key, memory = null) {
+    const pull = memory ? memory.pull(key, this.kind) : 1.0;
+    const entry = this.situations[key];
+    if (!entry || !entry.attempts) return 2.5 * pull;
+    const attempts = entry.attempts;
+    const wrong = entry.wrong || 0;
+    const streak = entry.streak || 0;
+    const acc = entry.correct / attempts;
+    let weight = 0.35 + 2.2 * Math.pow(1 - acc, 2);
+    weight += Math.min(2.0, wrong * 0.35);
+    weight -= Math.min(0.9, streak * 0.3);
+    if (entry.last === "correct") weight *= 0.55;
+    return Math.max(0.18, weight) * pull;
+  }
+}
+
+/* --------------------------------------------------- shared mistake memory */
+class MistakeMemory {
+  constructor() {
+    this.key = "bjp_trainer_memory";
+    this.situations = {};
+    this.load();
+  }
+  load() {
+    const data = Store.get(this.key, null);
+    if (!data || typeof data !== "object" || typeof data.situations !== "object") return false;
+    this.situations = {};
+    for (const [key, modes] of Object.entries(data.situations || {})) {
+      if (!modes || typeof modes !== "object") continue;
+      const clean = {};
+      for (const mode of ["basic", "deviations"]) {
+        const recent = (modes[mode] || []).map(r => (r ? 1 : 0));
+        clean[mode] = recent.slice(-MEMORY_LENGTH);
+      }
+      this.situations[key] = clean;
+    }
+    return true;
+  }
+  save() { Store.set(this.key, { version: 1, situations: this.situations }); }
+  recent(key, mode) {
+    const modes = this.situations[key];
+    if (!modes) return [];
+    return (modes[mode] || []).slice();
+  }
+  record(key, mode, wasCorrect) {
+    if (!this.situations[key]) this.situations[key] = { basic: [], deviations: [] };
+    const modes = this.situations[key];
+    const recent = (modes[mode] || []).slice();
+    recent.push(wasCorrect ? 1 : 0);
+    modes[mode] = recent.slice(-MEMORY_LENGTH);
+    this.save();
+  }
+  static other(mode) { return mode === "basic" ? "deviations" : "basic"; }
+  static strength(recent) {
+    if (!recent.length) return 0.0;
+    if (recent[recent.length - 1]) {
+      let strength = 0.0;
+      recent.forEach((result, index) => {
+        if (result) return;
+        const after = recent.length - index - 1;
+        strength += Math.pow(0.5, after);
+      });
+      return Math.min(1.0, strength);
+    }
+    let strength = 1.0;
+    for (const result of recent.slice(0, -1)) {
+      strength += result ? 0.0 : 0.5;
+    }
+    return Math.min(1.0, strength);
+  }
+  pull(key, mode) {
+    const own = MistakeMemory.strength(this.recent(key, mode));
+    const other = MistakeMemory.strength(this.recent(key, MistakeMemory.other(mode)));
+    return 1.0 + Math.max(own, 0.7 * other) * (MISTAKE_PULL - 1.0);
+  }
+  pullOf(key) {
+    return Math.max(MistakeMemory.strength(this.recent(key, "basic")),
+                    MistakeMemory.strength(this.recent(key, "deviations")));
+  }
+  weak(limit = null) {
+    let scored = Object.keys(this.situations).map(k => [k, this.pullOf(k)]);
+    scored = scored.filter(([, p]) => p > 0);
+    scored.sort((a, b) => b[1] - a[1]);
+    const keys = scored.map(([k]) => k);
+    return limit ? keys.slice(0, limit) : keys;
+  }
+  anyWeak() { return this.weak(1).length > 0; }
+  forgetAll() { this.situations = {}; this.save(); }
+}
+
+/* ------------------------------------------------------------ one question */
+class Question {
+  constructor() {
+    this.kind = "hand";
+    this.player = [];
+    this.dealerUp = null;
+    this.dealerHole = null;
+    this.section = "";
+    this.key = "";
+    this.up = "";
+    this.total = 0;
+    this.soft = false;
+    this.pair = null;
+    this.pairOf = null;
+    this.legal = [];
+    this.answer = "";
+    this.cell = "";
+    this.source = "basic";
+    this.deviation = "";
+    this.trueCount = 0;
+    this.runningSign = "";
+    this.reason = "";
+    this.situation = "";
+  }
+  handLabel() {
+    if (this.kind === "insurance") return "Insurance?";
+    if (this.kind === "even money") return "Even money?";
+    if (this.section === "pair") return "Pair of " + this.key[0] + "s";
+    if (this.pairOf) return "Pair of " + this.pairOf + "s  |  hard " + this.total;
+    if (this.section === "soft") return "Soft " + this.total;
+    return "Hard " + this.total;
+  }
+  countLabel() {
+    if (this.runningSign === "positive") return "0+  (positive running count)";
+    if (this.runningSign === "negative") return "0-  (negative running count)";
+    return "True count " + (this.trueCount >= 0 ? "+" : "") + this.trueCount;
+  }
+  questionId() {
+    const cards = this.player.map(c => c.rank + c.suit).join("");
+    return cards + "/" + this.dealerUp.rank + this.up + this.countLabel();
+  }
+}
+
+/* ---------------------------------------------------------------- trainer */
+class Trainer {
+  constructor(mode, memory = null) {
+    this.mode = mode;                       // "basic" | "deviations"
+    this.rng = Math.random;
+    this.stats = new TrainerStats(mode);
+    this.memory = memory || new MistakeMemory();
+    this.question = null;
+    this.lastAnswer = null;
+    this.wasCorrect = null;
+    this.reviewKeys = [];
+  }
+  card(rank = null, suit = null) {
+    rank = rank || RANKS[Math.floor(this.rng() * RANKS.length)];
+    suit = suit || SUITS[Math.floor(this.rng() * SUITS.length)];
+    return makeCard(rank, suit);
+  }
+  pairCards(rank) { return pairOf(rank, this.rng); }
+
+  handFromTotal(total, soft) {
+    if (soft) {
+      const rest = total - 11;
+      if (rest === 1) return pairOf("A", this.rng);
+      const rank = String(Math.max(2, rest));
+      return [cardOf("A", this.rng), cardOf(rank, this.rng)];
+    }
+    const combos = {
+      8: [["2","6"],["3","5"]],
+      9: [["4","5"],["3","6"],["2","7"],["2","3","4"]],
+      10: [["2","8"],["3","7"],["4","6"],["2","3","5"]],
+      11: [["5","6"],["4","7"],["3","8"],["2","9"],["2","4","5"]],
+      12: [["2","10"],["3","9"],["4","8"],["5","7"],["2","3","7"],["2","4","6"],["3","4","5"]],
+      13: [["3","10"],["4","9"],["5","8"],["6","7"],["2","3","8"],["2","5","6"],["3","4","6"]],
+      14: [["4","10"],["5","9"],["6","8"],["2","3","9"],["3","5","6"],["2","4","8"]],
+      15: [["5","10"],["6","9"],["7","8"],["2","3","10"],["3","4","8"],["4","5","6"]],
+      16: [["6","10"],["7","9"],["2","4","10"],["3","6","7"],["4","5","7"]],
+      17: [["7","10"],["8","9"],["2","5","10"],["3","6","8"],["4","6","7"],["2","3","5","7"]],
+      18: [["8","10"],["2","6","10"],["3","7","8"],["4","6","8"],["2","3","6","7"]],
+      19: [["9","10"],["2","7","10"],["3","8","8"],["4","7","8"]],
+      20: [["2","8","10"],["3","9","8"],["5","7","8"],["2","4","6","8"]],
+      21: [["2","9","10"],["3","8","10"],["4","9","8"],["2","3","6","10"]]
+    };
+    if (total >= 22) combos[total] = [["10", String(total - 10)]];
+    const shapes = combos[total];
+    const shape = shapes[Math.floor(this.rng() * shapes.length)].slice();
+    for (let i = shape.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      [shape[i], shape[j]] = [shape[j], shape[i]];
+    }
+    return shape.map(r => cardOf(r, this.rng));
+  }
+
+  dealerCard(up) {
+    if (up === "10") {
+      const faces = ["10","J","Q","K"];
+      return cardOf(faces[Math.floor(this.rng() * faces.length)], this.rng);
+    }
+    return cardOf(up, this.rng);
+  }
+
+  startReview() {
+    this.reviewKeys = this.memory.weak();
+    return this.reviewKeys.slice();
+  }
+  reviewRemaining() { return this.reviewKeys.length; }
+
+  candidateSituations() {
+    const chart = this.mode === "basic" ? BASIC_STRATEGY : DEVIATION;
+    const out = [];
+    for (const section of ["pair","soft","hard"]) {
+      for (const [key, row] of Object.entries(chart[section])) {
+        const rowCells = UP_CARDS.map(u => row[UP_CARDS.indexOf(u)]);
+        if (isTrivial(section, key, rowCells)) continue;
+        for (const up of UP_CARDS) {
+          const cell = row[UP_CARDS.indexOf(up)];
+          if (!cell) continue;
+          if (this.mode === "deviations" && isIndex(cell)) {
+            const base = baseDecision(section, key, up);
+            if (!base || base === SUR) continue;
+          }
+          out.push([section, key, up]);
+        }
+      }
+    }
+    if (this.mode === "deviations") {
+      out.push(["insurance","insurance","A"]);
+      out.push(["even money","even money","A"]);
+    }
+    return out;
+  }
+
+  pickSituation() {
+    if (this.reviewKeys.length) {
+      const key = this.reviewKeys[0];
+      for (const [section, rowKey, up] of this.candidateSituations()) {
+        if (situationKey(section, rowKey, up) === key) return [section, rowKey, up];
+      }
+      if (key === "insurance vs A" || key === "even money vs A") {
+        const section = key.split(" vs ")[0];
+        return [section, section, "A"];
+      }
+      this.reviewKeys.shift();
+      return this.pickSituation();
+    }
+    if (this.mode === "deviations" && this.rng() < 0.12) {
+      return this.rng() < 0.5 ? ["insurance","insurance","A"] : ["even money","even money","A"];
+    }
+    const candidates = this.candidateSituations();
+    const weights = candidates.map(([section, key, up]) => {
+      if (section === "insurance" || section === "even money") return 1.0;
+      return this.stats.weight(situationKey(section, key, up), this.memory);
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    let roll = this.rng() * total;
+    for (let i = 0; i < candidates.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) return candidates[i];
+    }
+    return candidates[candidates.length - 1];
+  }
+
+  countFor(section, key, up) {
+    if (this.mode === "basic") return [0, "", ""];
+    if (!["pair","soft","hard"].includes(section)) return [0, "", ""];
+    const dev = deviationCell(section, key, up);
+    if (isIndex(dev)) {
+      const [number, kind] = parseIndex(dev);
+      if (kind === "positive" || kind === "negative") return [0, kind, dev];
+      const roll = this.rng();
+      let count;
+      if (roll < 0.34) count = number - (1 + Math.floor(this.rng() * 4));
+      else if (roll < 0.67) count = number;
+      else count = number + (1 + Math.floor(this.rng() * 4));
+      count = clamp(count, -6, 12);
+      return [count, "", dev];
+    }
+    if (this.rng() < 0.75) return [-3 + Math.floor(this.rng() * 9), "", ""];
+    if (isIndex(dev)) {
+      const [number, kind] = parseIndex(dev);
+      if (kind === "above") return [Math.max(-6, number - (1 + Math.floor(this.rng() * 4))), "", dev];
+      if (kind === "below") return [Math.min(12, number + (1 + Math.floor(this.rng() * 4))), "", dev];
+    }
+    return [-3 + Math.floor(this.rng() * 9), "", ""];
+  }
+
+  readChart(section, key, up) {
+    const base = baseDecision(section, key, up);
+    const dev = deviationCell(section, key, up);
+    if (isIndex(dev)) {
+      if ([S,H,D,DS,Y,N,SUR,YN].includes(base)) {
+        const target = deviationDecision(base, dev);
+        if (target !== base) {
+          return { cell: dev, decision: target, source: "deviation", deviation: dev };
+        }
+      }
+    }
+    return { cell: base, decision: base, source: "basic", deviation: "" };
+  }
+
+  decideHand(section, key, up, trueCount, runningSign) {
+    if (surrenders(section, key, up, trueCount, runningSign)) {
+      const dev = deviationCell("surrender", key, up);
+      const deviation = isIndex(dev) ? dev : "";
+      return { cell: SUR, decision: SUR,
+               source: deviation ? "deviation" : "basic", deviation };
+    }
+    return this.readChart(section, key, up);
+  }
+
+  static isPair(player) {
+    return player.length === 2 && pairRank(player[0]) === pairRank(player[1]);
+  }
+
+  legalActions(player) {
+    const legal = ["HIT","STAND"];
+    if (player.length === 2) {
+      legal.push("DOUBLE");
+      if (Trainer.isPair(player)) legal.push("SPLIT");
+      legal.push("SURRENDER");
+    }
+    return MAIN_ACTIONS.filter(a => legal.includes(a));
+  }
+
+  nextQuestion() {
+    let question = null;
+    for (let i = 0; i < 200; i++) {
+      question = this.buildQuestion();
+      if (!question) continue;
+      if (this.question && question.questionId() === this.question.questionId()) continue;
+      this.question = question;
+      this.lastAnswer = null;
+      this.wasCorrect = null;
+      return question;
+    }
+    this.question = question;
+    return question;
+  }
+
+  buildQuestion() {
+    const [section, key, up] = this.pickSituation();
+    const q = new Question();
+    q.section = section; q.key = key; q.up = up;
+    q.kind = (section === "insurance" || section === "even money") ? section : "hand";
+    if (section === "insurance" || section === "even money") return this.buildInsurance(q);
+    q.dealerUp = this.dealerCard(up);
+
+    if (section === "pair") {
+      const rank = key === "A,A" ? "A" : key[0];
+      if (key === "T,T") { q.player = this.pairCards("10"); q.pair = "T,T"; }
+      else if (key === "9,9") { q.player = this.pairCards("9"); q.pair = "9,9"; }
+      else { q.player = this.pairCards(rank); q.pair = key; }
+    } else if (section === "soft") {
+      q.player = this.handFromTotal(parseInt(key.split(",")[1], 10), true);
+    } else {
+      q.player = this.handFromTotal(parseInt(key, 10), false);
+    }
+
+    q.total = handValue(q.player);
+    q.soft = handIsSoft(q.player);
+    if (surrenders(section, key, up, 0, "") && q.player.length !== 2) return null;
+    if (section === "soft" && !(q.soft && q.total === parseInt(key.split(",")[1], 10))) return null;
+    if (section === "hard" && (q.soft || q.total !== parseInt(key, 10))) return null;
+    if (section === "pair" && !Trainer.isPair(q.player)) return null;
+
+    q.pairOf = null;
+    if (section !== "pair" && Trainer.isPair(q.player)) q.pairOf = pairRank(q.player[0]);
+
+    const [trueCount, runningSign] = this.countFor(section, key, up);
+    q.trueCount = trueCount;
+    q.runningSign = runningSign;
+    let result = this.decideHand(section, key, up, trueCount, runningSign);
+    if (result.source === "deviation"
+        && !indexApplies(result.deviation, trueCount, runningSign)) {
+      result = decide(section, key, up, trueCount, runningSign, DAS_OFFERED);
+    }
+    q.cell = result.cell;
+    q.source = result.source;
+    q.deviation = result.deviation;
+    q.answer = CELL_TO_ACTION[result.decision];
+    if (q.answer === null || q.answer === undefined) {
+      const fallback = this.playAsTotal(q, trueCount, runningSign);
+      if (!fallback) return null;
+      q.answer = fallback;
+    }
+    q.situation = situationKey(section, key, up);
+    q.legal = this.legalActions(q.player);
+    if (!q.legal.includes(q.answer)) return null;
+    q.reason = this.reason(q, result);
+    return q;
+  }
+
+  buildInsurance(q) {
+    q.dealerUp = cardOf("A", this.rng);
+    q.up = "A";
+    q.dealerHole = this.card();
+    const evenMoney = q.section === "even money";
+    if (evenMoney) {
+      const faces = ["10","J","Q","K"];
+      q.player = [cardOf("A", this.rng), cardOf(faces[Math.floor(this.rng() * faces.length)], this.rng)];
+    } else {
+      let ranks;
+      do {
+        const pool = RANKS.slice();
+        ranks = [];
+        for (let i = 0; i < 2; i++) {
+          const idx = Math.floor(this.rng() * pool.length);
+          ranks.push(pool.splice(idx, 1)[0]);
+        }
+      } while (Trainer.isNatural(ranks));
+      q.player = [cardOf(ranks[0], this.rng), cardOf(ranks[1], this.rng)];
+    }
+    q.total = handValue(q.player);
+    q.soft = handIsSoft(q.player);
+    q.kind = evenMoney ? "even money" : "insurance";
+
+    let trueCount, runningSign;
+    if (this.rng() < 0.75) { trueCount = 3 + Math.floor(this.rng() * 4); runningSign = ""; }
+    else { trueCount = -3 + Math.floor(this.rng() * 6); runningSign = ""; }
+    q.trueCount = trueCount;
+    q.runningSign = runningSign;
+    const cell = DEVIATION.insurance;
+    const take = indexApplies(cell, trueCount, runningSign);
+    q.cell = cell; q.deviation = cell;
+    q.source = take ? "deviation" : "basic";
+    q.answer = take ? (evenMoney ? "EVEN MONEY" : "INSURANCE")
+                    : (evenMoney ? "NO EVEN MONEY" : "NO INSURANCE");
+    q.legal = [q.answer];
+    q.situation = (evenMoney ? "even money" : "insurance") + " vs A";
+    q.reason = "The deviation chart says take insurance (and even money) at "
+      + indexLabel(cell) + ". This question is at " + q.countLabel() + ", so "
+      + (take ? "it applies." : "it does not apply, and basic strategy says don't take it.");
+    return q;
+  }
+
+  static isNatural(ranks) {
+    return ranks.includes("A") && ranks.some(r => ["10","J","Q","K"].includes(r));
+  }
+
+  playAsTotal(q, trueCount = null, runningSign = "") {
+    if (isBlackjack(q.player)) return "STAND";
+    let section, key;
+    if (handIsSoft(q.player)) {
+      section = "soft"; key = "A," + (handValue(q.player) - 11);
+    } else {
+      section = "hard"; key = String(handValue(q.player));
+    }
+    if (!(key in BASIC_STRATEGY[section])) {
+      if (section === "soft" && handValue(q.player) === 21) return "STAND";
+      return null;
+    }
+    if (trueCount === null) trueCount = q.trueCount;
+    if (runningSign === "") runningSign = q.runningSign;
+    const result = decide(section, key, q.up, trueCount, runningSign, DAS_OFFERED);
+    if (result.decision === SUR) return "SURRENDER";
+    return CELL_TO_ACTION[result.decision];
+  }
+
+  reason(q, result) {
+    const parts = [];
+    if (q.section === "pair") {
+      const base = baseDecision("pair", q.key, q.up);
+      if (!["SPLIT","SURRENDER"].includes(q.answer) && base !== Y) {
+        parts.push("The pair chart does not split this pair, so the hand is played as its total.");
+      } else if (base === YN) {
+        parts.push("Y/N on the pair chart means split only when double after split is offered - it is here.");
+      } else if (base === Y) {
+        parts.push(q.key === "A,A"
+          ? "The pair chart splits this hand against every up-card shown."
+          : "The pair chart splits this pair against this up-card.");
+      } else if (base === N) {
+        parts.push("The pair chart does not split this pair; play the total instead.");
+      }
+    } else if (q.section === "soft") {
+      parts.push("Soft totals row A," + q.key.split(",")[1] + " (soft " + q.total + ").");
+    } else {
+      parts.push("Hard totals row " + q.key + ".");
+    }
+    const applied = result.source === "deviation"
+      && indexApplies(result.deviation, q.trueCount, q.runningSign);
+    if (applied) {
+      parts.push("The deviation chart deviates at " + indexLabel(result.deviation)
+        + ", and this question is at " + q.countLabel() + ".");
+    } else if (this.mode === "deviations") {
+      if (result.source === "deviation") {
+        parts.push("The deviation chart needs " + indexLabel(result.deviation)
+          + "; this question is at " + q.countLabel() + ", so the basic decision stands.");
+      } else {
+        parts.push("No deviation applies at " + q.countLabel() + ", so basic strategy stands.");
+      }
+    }
+    if (q.answer === "SURRENDER") {
+      parts.push("Late surrender is worth it here, so give up half the bet instead of playing the hand out.");
+    }
+    return parts.join(" ");
+  }
+
+  answer(action) {
+    const q = this.question;
+    if (!q || !q.legal.includes(action)) return null;
+    const correct = action === q.answer;
+    this.lastAnswer = action;
+    this.wasCorrect = correct;
+    this.stats.record(q.situation, correct, q.questionId(),
+                      q.deviation || null, this.memory);
+    if (this.reviewKeys.length && this.reviewKeys[0] === q.situation) {
+      if (correct) this.reviewKeys.shift();
+    }
+    return correct;
+  }
+}
+
+/* =========================================================================
+   THROUGH THE DECK  (through_deck.py)
+   ========================================================================= */
+const TIMES_KEY = "bjp_through_deck_times";
+const HISTORY_LENGTH = 20;
+
+function formatTime(seconds) {
+  seconds = Math.max(0, Number(seconds) || 0);
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds - minutes * 60;
+  return minutes + ":" + (rest < 10 ? "0" : "") + rest.toFixed(1);
+}
+
+class ThroughDeckRound {
+  constructor() {
+    this.deck = new Deck(1);
+    this.state = "ready";
+    this.turned = [];
+    this.elapsed = 0;
+    this.startedAt = 0;
+  }
+  get cardsLeft() { return this.deck.left; }
+  get total() { return 52; }
+  get current() { return this.turned.length ? this.turned[this.turned.length - 1] : null; }
+  get finished() { return this.state === "done"; }
+  press() {
+    if (this.state === "ready") { this.state = "running"; this.startedAt = performance.now(); }
+    if (this.state === "done") return null;
+    const card = this.deck.draw();
+    this.turned.push(card);
+    if (!this.deck.cards.length) {
+      this.state = "done";
+      this.elapsed = (performance.now() - this.startedAt) / 1000;
+    }
+    return card;
+  }
+  tick() {
+    if (this.state === "running") this.elapsed = (performance.now() - this.startedAt) / 1000;
+  }
+  restart() {
+    this.deck = new Deck(1);
+    this.state = "ready";
+    this.turned = [];
+    this.elapsed = 0;
+  }
+}
+
+function loadTimes() {
+  const data = Store.get(TIMES_KEY, null);
+  if (!data || !Array.isArray(data.times)) return [];
+  // Older saves held bare numbers; read both shapes.
+  return data.times
+    .map(t => (typeof t === "number" ? { seconds: t, at: null } : t))
+    .filter(t => t && typeof t.seconds === "number");
+}
+function saveTimes(times) {
+  Store.set(TIMES_KEY, { version: 2, times: times.slice(-HISTORY_LENGTH) });
+}
+
+/* =========================================================================
+   PLAY MODE  (blackjack.py — the table)
+   ========================================================================= */
+const PLAY_RULES = {
+  decks: 6,
+  blackjackPays: 1.5,
+  dealerHitsSoft17: false,      // S17
+  das: true,
+  lateSurrender: true,
+  minBet: 5,
+  maxBet: 500,
+  bankroll: 1000
+};
+
+class PlayGame {
+  constructor() {
+    this.shoe = new Deck(PLAY_RULES.decks);
+    this.bankroll = PLAY_RULES.bankroll;
+    this.bet = 10;
+    this.hands = [];
+    this.dealer = [];
+    this.state = "betting";     // betting | player | dealer | over
+    this.active = 0;
+    this.message = "";
+    this.runningCount = 0;
+    this.seen = 0;
+    this.quiz = null;
+    this.quizStats = { asked: 0, right: 0, streak: 0 };
+    this.loadQuizStats();
+  }
+  loadQuizStats() {
+    const d = Store.get("bjp_play_quiz", null);
+    if (d) this.quizStats = { asked: d.asked | 0, right: d.right | 0, streak: d.streak | 0 };
+  }
+  saveQuizStats() { Store.set("bjp_play_quiz", this.quizStats); }
+
+  get decksLeft() { return Math.max(0, this.shoe.left / 52); }
+  get trueCount() {
+    const d = this.decksLeft;
+    if (d <= 0) return null;
+    return Math.floor(this.runningCount / d);
+  }
+  countCard(card) {
+    this.runningCount += hiLoValue(card.rank);
+    this.seen += 1;
+  }
+  newShoe() {
+    this.shoe = new Deck(PLAY_RULES.decks);
+    this.runningCount = 0;
+    this.seen = 0;
+    this.quiz = null;
+  }
+  deal() {
+    if (this.bankroll < this.bet) { this.message = "Not enough bankroll for that bet."; return; }
+    if (this.shoe.left < 20) this.newShoe();
+    this.bankroll -= this.bet;
+    this.hands = [{ cards: [], bet: this.bet, done: false, doubled: false,
+                    surrendered: false, result: null, payout: 0 }];
+    this.dealer = [];
+    this.active = 0;
+    this.message = "";
+    this.quiz = null;
+    const h = this.hands[0];
+    h.cards.push(this.shoe.draw());
+    this.dealer.push(this.shoe.draw());
+    h.cards.push(this.shoe.draw());
+    this.dealer.push(this.shoe.draw());
+    this.countCard(h.cards[0]); this.countCard(h.cards[1]);
+    this.countCard(this.dealer[0]);
+    this.state = "player";
+    if (isBlackjack(h.cards) || isBlackjack(this.dealer)) {
+      this.countCard(this.dealer[1]);
+      this.finish();
+    }
+  }
+  canDouble() {
+    const h = this.hands[this.active];
+    return h && h.cards.length === 2 && this.bankroll >= h.bet;
+  }
+  canSplit() {
+    const h = this.hands[this.active];
+    return h && h.cards.length === 2 && this.hands.length < 4
+      && pairRank(h.cards[0]) === pairRank(h.cards[1])
+      && this.bankroll >= h.bet;
+  }
+  canSurrender() {
+    const h = this.hands[this.active];
+    return PLAY_RULES.lateSurrender && h && h.cards.length === 2 && this.hands.length === 1;
+  }
+  hit() {
+    const h = this.hands[this.active];
+    if (!h || h.done) return;
+    const c = this.shoe.draw();
+    h.cards.push(c);
+    this.countCard(c);
+    if (handValue(h.cards) > 21) { h.done = true; this.advance(); }
+  }
+  stand() {
+    const h = this.hands[this.active];
+    if (!h) return;
+    h.done = true;
+    this.advance();
+  }
+  double() {
+    if (!this.canDouble()) return;
+    const h = this.hands[this.active];
+    this.bankroll -= h.bet;
+    h.bet *= 2;
+    h.doubled = true;
+    const c = this.shoe.draw();
+    h.cards.push(c);
+    this.countCard(c);
+    h.done = true;
+    this.advance();
+  }
+  split() {
+    if (!this.canSplit()) return;
+    const h = this.hands[this.active];
+    this.bankroll -= h.bet;
+    const moved = h.cards.pop();
+    const newHand = { cards: [moved], bet: h.bet, done: false, doubled: false,
+                      surrendered: false, result: null, payout: 0 };
+    h.cards.push(this.shoe.draw());
+    this.countCard(h.cards[1]);
+    newHand.cards.push(this.shoe.draw());
+    this.countCard(newHand.cards[1]);
+    this.hands.splice(this.active + 1, 0, newHand);
+  }
+  surrender() {
+    if (!this.canSurrender()) return;
+    const h = this.hands[this.active];
+    h.surrendered = true;
+    h.done = true;
+    this.advance();
+  }
+  advance() {
+    while (this.active < this.hands.length && this.hands[this.active].done) this.active += 1;
+    if (this.active >= this.hands.length) this.dealerPlay();
+  }
+  dealerPlay() {
+    this.state = "dealer";
+    const anyLive = this.hands.some(h => !h.surrendered && handValue(h.cards) <= 21);
+    if (anyLive) {
+      this.countCard(this.dealer[1]);
+      while (true) {
+        const v = handValue(this.dealer);
+        const soft = handIsSoft(this.dealer);
+        if (v < 17 || (v === 17 && soft && PLAY_RULES.dealerHitsSoft17)) {
+          const c = this.shoe.draw();
+          this.dealer.push(c);
+          this.countCard(c);
+        } else break;
+      }
+    } else {
+      this.countCard(this.dealer[1]);
+    }
+    this.finish();
+  }
+  finish() {
+    const dv = handValue(this.dealer);
+    const dealerBJ = isBlackjack(this.dealer);
+    for (const h of this.hands) {
+      const pv = handValue(h.cards);
+      if (h.surrendered) { h.result = "surrender"; h.payout = -h.bet / 2; }
+      else if (pv > 21) { h.result = "loss"; h.payout = -h.bet; }
+      else if (isBlackjack(h.cards) && !dealerBJ) {
+        h.result = "blackjack"; h.payout = h.bet * PLAY_RULES.blackjackPays;
+      }
+      else if (dealerBJ && !isBlackjack(h.cards)) { h.result = "loss"; h.payout = -h.bet; }
+      else if (dealerBJ && isBlackjack(h.cards)) { h.result = "push"; h.payout = 0; }
+      else if (dv > 21) { h.result = "win"; h.payout = h.bet; }
+      else if (pv > dv) { h.result = "win"; h.payout = h.bet; }
+      else if (pv < dv) { h.result = "loss"; h.payout = -h.bet; }
+      else { h.result = "push"; h.payout = 0; }
+      this.bankroll += h.bet + h.payout;
+    }
+    this.state = "over";
+  }
+  askQuiz() {
+    if (this.seen < 10) { this.message = "Count at least 10 cards first."; return; }
+    this.quiz = { answer: this.trueCount, input: "", result: null };
+  }
+  submitQuiz(value) {
+    if (!this.quiz) return;
+    const answer = this.quiz.answer;
+    const correct = Number(value) === answer;
+    this.quiz.result = correct;
+    this.quizStats.asked += 1;
+    if (correct) { this.quizStats.right += 1; this.quizStats.streak += 1; }
+    else this.quizStats.streak = 0;
+    this.saveQuizStats();
+  }
+}
+
+/* =========================================================================
+   RENDERING HELPERS
+   ========================================================================= */
+function cardHTML(card, hidden = false) {
+  if (hidden) return '<div class="card back"></div>';
+  const red = card.suit === "H" || card.suit === "D";
+  return '<div class="card' + (red ? " red" : "") + '">'
+    + '<span>' + esc(card.rank) + '</span>'
+    + '<span class="suit">' + SUIT_CHAR[card.suit] + '</span></div>';
+}
+function handHTML(cards, hideSecond = false) {
+  return cards.map((c, i) => cardHTML(c, hideSecond && i === 1)).join("");
+}
+
+/* =========================================================================
+   APP / SCREENS
+   ========================================================================= */
+const App = {
+  screen: "menu",
+  trainer: null,
+  memory: new MistakeMemory(),
+  drill: null,
+  play: null,
+  cc: { deckCount: null, remaining: 0, running: 0 },
+  td: null,
+  tdTimer: null,
+
+  go(name) {
+    // Map logical screen names to actual DOM element IDs
+    const screenMap = {
+      "through_deck": "through",
+      "cardcount": "cardcount",
+      "trainer": "trainer",
+      "play": "play",
+      "stats": "stats",
+      "times": "times",
+      "chart": "chart",
+      "menu": "menu",
+      "drill": "drill"
+    };
+    const domName = screenMap[name] || name;
+    this.screen = name;
+    window.scrollTo({ top: 0 });
+    // Remove active from all screens first
+    $$(".screen").forEach(s => s.classList.remove("active"));
+    // Then find and show the target
+    const target = $("#screen-" + domName);
+    if (!target) { toast("go(): target NOT FOUND for " + name + " (dom=" + domName + ")"); return; }
+    target.classList.add("active");
+    if (name === "menu") this.renderMenu();
+    else if (name === "trainer") this.renderTrainerMenu();
+    else if (name === "play") this.renderPlay();
+    else if (name === "cardcount") this.renderCardcount();
+    else if (name === "stats") this.renderStats();
+    else if (name === "through_deck") {
+      if (!this.td) this.td = new ThroughDeckRound();
+      this.renderThrough();
+    }
+    else if (name === "times") this.renderTimes();
+  },
+
+  /* ------------------------------------------------------------- menu */
+  renderMenu() {
+    $("#bookmark-dropdown").classList.remove("open");
+  },
+
+  /* ---------------------------------------------------------- trainer */
+  renderTrainerMenu() {
+    const weak = this.memory.weak();
+    $("#trainer-badge").innerHTML = "weak spots: <b>" + weak.length + "</b>";
+    const btn = $("#review-btn");
+    btn.disabled = weak.length === 0;
+    btn.textContent = "4   REVIEW MY MISTAKES" + (weak.length ? " (" + weak.length + ")" : "");
+  },
+
+  startDrill(mode) {
+    this.drill = { mode, trainer: new Trainer(mode, this.memory), answered: false };
+    if (mode === "review") {
+      this.drill.trainer = new Trainer("basic", this.memory);
+      this.drill.trainer.startReview();
+      if (!this.drill.trainer.reviewKeys.length) {
+        toast("Nothing to review — no recent mistakes.");
+        this.go("trainer");
+        return;
+      }
+    }
+    $("#drill-title").textContent = mode === "basic" ? "BASIC STRATEGY"
+      : mode === "deviations" ? "DEVIATIONS" : "REVIEW MY MISTAKES";
+    this.go("drill");
+    this.nextQuestion();
+  },
+
+  nextQuestion() {
+    const d = this.drill;
+    if (!d) return;
+    if (d.mode === "review" && !d.trainer.reviewKeys.length) {
+      $("#drill-body").innerHTML = '<div class="panel center"><h2>Review complete</h2>'
+        + '<p class="muted">Every weak spot has been answered right.</p>'
+        + '<div class="row" style="margin-top:16px">'
+        + '<button class="btn" data-go="trainer">Back to trainer</button></div></div>';
+      return;
+    }
+    d.trainer.nextQuestion();
+    d.answered = false;
+    this.renderDrill();
+  },
+
+  renderDrill() {
+    const d = this.drill;
+    const q = d.trainer.question;
+    if (!q) { $("#drill-body").innerHTML = '<p class="muted center">Could not build a question.</p>'; return; }
+    const stats = d.trainer.stats;
+    $("#drill-badge").innerHTML = "accuracy <b>" + stats.formatAccuracy() + "</b> &nbsp; streak <b>"
+      + stats.streak + "</b> &nbsp; best <b>" + stats.bestStreak + "</b>";
+
+    let html = '<div class="panel">';
+    html += '<div class="center" style="margin-bottom:14px">'
+      + '<span class="count-pill">' + esc(q.countLabel()) + '</span></div>';
+    html += '<div class="felt">';
+    html += '<div class="label">Dealer shows</div>';
+    html += '<div class="hand">' + cardHTML(q.dealerUp) + '</div>';
+    html += '<div class="label" style="margin-top:18px">Your hand — ' + esc(q.handLabel()) + '</div>';
+    html += '<div class="hand">' + handHTML(q.player) + '</div>';
+    html += '</div>';
+
+    if (d.answered) {
+      const correct = d.trainer.wasCorrect;
+      html += '<div class="feedback ' + (correct ? "ok" : "bad") + '">';
+      html += '<div class="verdict ' + (correct ? "ok-text" : "bad-text") + '">'
+        + (correct ? "CORRECT" : "WRONG — the answer is " + esc(q.answer)) + '</div>';
+      html += '<div>' + esc(q.reason) + '</div>';
+      html += '</div>';
+      html += '<div class="row" style="margin-top:16px">'
+        + '<button class="btn gold" id="next-q">NEXT HAND →</button>'
+        + '<button class="btn" data-go="trainer">Trainer menu</button></div>';
+    } else {
+      html += '<div class="answers">';
+      for (const action of q.legal) {
+        html += '<button class="btn" data-answer="' + action + '">' + action + '</button>';
+      }
+      html += '</div>';
+      html += '<p class="keys">Keys 1–5 answer &nbsp; Enter next hand &nbsp; Esc trainer menu</p>';
+    }
+    html += '</div>';
+    $("#drill-body").innerHTML = html;
+  },
+
+  answerDrill(action) {
+    const d = this.drill;
+    if (!d || d.answered) return;
+    const result = d.trainer.answer(action);
+    if (result === null) return;
+    d.answered = true;
+    this.renderDrill();
+  },
+
+  /* -------------------------------------------------------- statistics */
+  renderStats() {
+    const basic = new TrainerStats("basic");
+    const dev = new TrainerStats("deviations");
+    const weak = this.memory.weak();
+
+    const block = (title, stats) => {
+      const acc = stats.formatAccuracy();
+      let h = '<div class="panel" style="margin-bottom:16px">';
+      h += '<h2>' + title + '</h2>';
+      h += '<div class="stat-grid">'
+        + '<div class="stat"><div class="v">' + stats.attempts + '</div><div class="k">Hands</div></div>'
+        + '<div class="stat"><div class="v">' + acc + '</div><div class="k">Accuracy</div></div>'
+        + '<div class="stat"><div class="v">' + stats.streak + '</div><div class="k">Streak</div></div>'
+        + '<div class="stat"><div class="v">' + stats.bestStreak + '</div><div class="k">Best streak</div></div>'
+        + '</div>';
+      const needs = stats.needsWork().slice(0, 12);
+      if (needs.length) {
+        h += '<div class="label" style="margin-top:18px; text-align:left">Needs work</div><div class="list">';
+        for (const key of needs) {
+          const e = stats.situations[key];
+          h += '<div class="list-row"><span>' + esc(key) + '</span>'
+            + '<span class="bad-text">' + e.wrong + ' wrong / ' + e.attempts + '</span></div>';
+        }
+        h += '</div>';
+      } else {
+        h += '<p class="muted small" style="margin-top:14px">No mistakes recorded yet.</p>';
+      }
+      h += '</div>';
+      return h;
+    };
+
+    let html = block("BASIC STRATEGY", basic) + block("DEVIATIONS", dev);
+
+    html += '<div class="panel"><h2>Mistake memory</h2>';
+    html += '<p class="muted small">' + weak.length + ' situation(s) still worth reviewing, shared by both drills.</p>';
+    if (weak.length) {
+      html += '<div class="list">';
+      for (const key of weak.slice(0, 20)) {
+        html += '<div class="list-row"><span>' + esc(key) + '</span><span class="muted">'
+          + Math.round(this.memory.pullOf(key) * 100) + '%</span></div>';
+      }
+      html += '</div>';
+    }
+    html += '<div class="row" style="margin-top:16px">'
+      + '<button class="btn" id="reset-stats">RESET STATISTICS</button>'
+      + '<button class="btn" id="forget-memory">FORGET MISTAKES</button></div>';
+    html += '<div id="stats-confirm"></div></div>';
+    $("#stats-body").innerHTML = html;
+  },
+
+  confirmStats(action) {
+    const box = $("#stats-confirm");
+    if (!box) return;
+    const label = action === "reset"
+      ? "Reset both drills' numbers? This cannot be undone."
+      : "Forget every remembered mistake? This cannot be undone.";
+    box.innerHTML = '<div class="confirm"><p style="margin:0 0 12px">' + label + '</p>'
+      + '<div class="row"><button class="btn" id="confirm-yes">Yes, do it</button>'
+      + '<button class="btn" id="confirm-no">Cancel</button></div></div>';
+    $("#confirm-no").onclick = () => { box.innerHTML = ""; };
+    $("#confirm-yes").onclick = () => {
+      if (action === "reset") {
+        const b = new TrainerStats("basic"); b.reset(); b.save();
+        const d = new TrainerStats("deviations"); d.reset(); d.save();
+        toast("Statistics reset.");
+      } else {
+        this.memory.forgetAll();
+        toast("Mistakes forgotten.");
+      }
+      this.renderStats();
+    };
+  },
+
+  /* ------------------------------------------------------ through deck */
+  renderThrough() {
+    if (!this.td) this.td = new ThroughDeckRound();
+    const r = this.td;
+    const times = loadTimes().map(t => t.seconds);
+    const best = times.length ? Math.min(...times) : null;
+    $("#td-badge").innerHTML = "cards left <b>" + r.cardsLeft + "</b>";
+
+    const newest = r.finished && times.length ? times[times.length - 1] : null;
+    const isBest = r.finished && best !== null && newest === best && times.length > 1;
+
+    let html = '<div class="panel">';
+    // the clock and the deck, side by side on a phone so both stay on screen
+    html += '<div class="row" style="margin-bottom:14px; flex-wrap:nowrap">'
+      + '<div class="stat td-time" style="flex:2; background:transparent; border:1px solid var(--gold);">'
+      + '<div class="v big-time">' + formatTime(r.elapsed) + '</div>'
+      + '<div class="k">Stopwatch</div></div>'
+      + '<div class="stat" style="flex:1"><div class="v">' + r.cardsLeft + '</div>'
+      + '<div class="k">Cards left</div></div></div>';
+    html += '<div class="felt td-felt" style="min-height:180px; display:flex; flex-direction:column;'
+      + ' align-items:center; justify-content:center; gap:14px">';
+    html += '<div class="td-card" style="display:flex; justify-content:center">';
+    html += r.current ? cardHTML(r.current)
+      : '<p class="muted center" style="margin:0">' + (r.finished ? "Deck finished" : "Press NEXT CARD to start the clock") + '</p>';
+    html += '</div>';
+    html += '<div class="muted small">' + (r.turned.length ? "card " + r.turned.length + " of " + r.total
+      : "52 cards, one per press") + '</div>';
+    html += '</div>';
+    if (r.finished) {
+      html += '<div class="feedback ok"><div class="verdict ok-text">DECK DONE — '
+        + formatTime(r.elapsed) + (isBest ? " &nbsp;NEW BEST TIME" : "") + '</div>'
+        + '<div>Best ' + (best === null ? "—" : formatTime(best))
+        + ' &nbsp;·&nbsp; saved to your count-times.</div></div>';
+    } else if (best !== null) {
+      html += '<p class="muted small center" style="margin:10px 0 0">Best so far '
+        + formatTime(best) + '</p>';
+    }
+    html += '<div class="row" style="margin-top:16px">'
+      + '<button class="btn gold" id="td-next" style="min-width:180px">'
+      + (r.finished ? "NEW DECK" : "NEXT CARD") + '</button>'
+      + '<button class="btn" id="td-restart">New deck</button>'
+      + '<button class="btn" id="td-times">Count-times</button></div>';
+    html += '<p class="keys">Enter / Space next card &nbsp; R new deck &nbsp; S count-times</p>';
+    html += '</div>';
+    $("#td-body").innerHTML = html;
+  },
+
+  tdPress() {
+    const r = this.td;
+    if (!r) return;
+    if (r.finished) { r.restart(); this.renderThrough(); return; }
+    r.press();
+    if (r.finished) {
+      const times = loadTimes();
+      times.push({ seconds: r.elapsed, at: Date.now() });
+      saveTimes(times);
+    }
+    this.renderThrough();
+  },
+
+  renderTimes() {
+    const times = loadTimes();
+    const values = times.map(t => t.seconds);
+    const best = values.length ? Math.min(...values) : null;
+    const last = values.length ? values[values.length - 1] : null;
+    const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    let html = '<div class="panel">';
+    html += '<div class="stat-grid">'
+      + '<div class="stat"><div class="v">' + (best === null ? "—" : formatTime(best)) + '</div><div class="k">Best</div></div>'
+      + '<div class="stat"><div class="v">' + (last === null ? "—" : formatTime(last)) + '</div><div class="k">Last</div></div>'
+      + '<div class="stat"><div class="v">' + (avg === null ? "—" : formatTime(avg)) + '</div><div class="k">Average</div></div>'
+      + '</div>';
+    if (times.length) {
+      html += '<div class="list">';
+      times.slice().reverse().forEach((t, i) => {
+        const isBest = t.seconds === best;
+        const when = new Date(t.at).toLocaleDateString(undefined,
+          { day: "numeric", month: "short" });
+        html += '<div class="list-row"><span>Deck ' + (times.length - i) + ' <span class="muted small">'
+          + (t.at ? when : "") + '</span></span>'
+          + '<span class="' + (isBest ? "ok-text" : "") + '">' + formatTime(t.seconds)
+          + (isBest ? " ★ best" : "") + '</span></div>';
+      });
+      html += '</div>';
+      html += '<div class="row" style="margin-top:16px"><button class="btn" id="clear-times">CLEAR TIMES</button></div>';
+      html += '<div id="times-confirm"></div>';
+    } else {
+      html += '<p class="muted center" style="margin-top:16px">No decks counted yet.</p>';
+    }
+    html += '</div>';
+    $("#times-body").innerHTML = html;
+  },
+
+  /* --------------------------------------------------------- cardcount */
+  renderCardcount() {
+    const cc = this.cc;
+    if (cc.deckCount === null) {
+      $("#cc-decks").textContent = "select decks";
+      let html = '<div class="panel center"><h2>SELECT THE NUMBER OF DECKS IN THE SHOE</h2>';
+      html += '<div class="row" style="margin-top:20px">';
+      for (const n of [1,2,4,6,8]) {
+        html += '<button class="btn" data-decks="' + n + '" style="min-width:110px; padding:26px 18px">'
+          + '<div style="font-size:34px; font-weight:800">' + n + '</div>'
+          + '<div class="muted small">DECK' + (n > 1 ? "S" : "") + '</div></button>';
+      }
+      html += '</div></div>';
+      $("#cc-body").innerHTML = html;
+      return;
+    }
+    const tc = cc.remaining > 0 ? Math.floor(cc.running / cc.remaining) : null;
+    const fmt = (v) => v === null ? "---" : (v > 0 ? "+" + v : String(v));
+    const tcColor = tc === null ? "var(--gray)" : tc > 0 ? "var(--green)" : tc < 0 ? "var(--red)" : "var(--white)";
+    $("#cc-decks").innerHTML = "HI-LO | <b>" + cc.deckCount + " DECK" + (cc.deckCount > 1 ? "S" : "") + "</b>";
+
+    let html = '<div class="row" style="align-items:stretch">';
+    html += '<div class="panel center" style="flex:1; min-width:150px">'
+      + '<div class="label">Running count</div>'
+      + '<div class="big-num">' + fmt(cc.running) + '</div></div>';
+    html += '<div class="panel center" style="flex:1; min-width:150px">'
+      + '<div class="label">True count</div>'
+      + '<div class="big-num" style="color:' + tcColor + '">' + fmt(tc) + '</div></div>';
+    html += '</div>';
+    html += '<div class="panel center" style="margin-top:14px">'
+      + '<div class="label">Remaining decks</div>'
+      + '<div class="big-num" style="color:' + (cc.remaining > 0 ? "var(--white)" : "var(--red)") + '">'
+      + cc.remaining + '</div></div>';
+    html += '<div class="row" style="margin-top:16px">'
+      + '<button class="btn" data-cc="up">▲ +1</button>'
+      + '<button class="btn" data-cc="down">▼ −1</button>'
+      + '<button class="btn" data-cc="deck">One deck used</button>'
+      + '<button class="btn" data-cc="reset">Reset</button>'
+      + '<button class="btn" data-cc="back">Change decks</button></div>';
+    html += '<p class="keys">Up +1 &nbsp; Down −1 &nbsp; Enter one deck used &nbsp; R reset</p>';
+    $("#cc-body").innerHTML = html;
+  },
+
+  /* --------------------------------------------------------------- play */
+  renderPlay() {
+    if (!this.play) this.play = new PlayGame();
+    const g = this.play;
+    $("#play-shoe").innerHTML = "Shoe: <b>" + Math.round(g.decksLeft * 10) / 10 + " decks</b>";
+
+    let html = '<div class="panel">';
+    html += '<div class="row" style="justify-content:space-between; margin-bottom:12px">'
+      + '<span class="badge">Bankroll <b>$' + g.bankroll + '</b></span>'
+      + '<span class="badge">Bet <b>$' + g.bet + '</b></span>'
+      + '<span class="badge">Seen <b>' + g.seen + '</b></span></div>';
+
+    html += '<div class="felt">';
+    html += '<div class="label">Dealer' + (g.dealer.length ? " — " + handValue(g.dealer) : "") + '</div>';
+    html += '<div class="hand">' + (g.dealer.length
+      ? handHTML(g.dealer, g.state === "player") : "") + '</div>';
+    html += '</div>';
+
+    if (g.hands.length) {
+      html += '<div class="row" style="margin-top:14px; align-items:flex-start">';
+      g.hands.forEach((h, i) => {
+        const active = i === g.active && g.state === "player";
+        html += '<div class="panel" style="flex:1; min-width:140px;'
+          + (active ? " border-color:var(--gold)" : "") + '">'
+          + '<div class="label">Hand ' + (i + 1) + ' — ' + handValue(h.cards)
+          + (h.result ? " (" + h.result + ")" : "") + '</div>'
+          + '<div class="hand">' + handHTML(h.cards) + '</div>'
+          + '<div class="center small muted" style="margin-top:8px">$' + h.bet + '</div></div>';
+      });
+      html += '</div>';
+    }
+
+    if (g.message) html += '<p class="center muted" style="margin-top:12px">' + esc(g.message) + '</p>';
+
+    if (g.state === "betting" || g.state === "over") {
+      html += '<div class="row" style="margin-top:16px">'
+        + '<button class="btn small" data-bet="-5">−$5</button>'
+        + '<button class="btn small" data-bet="5">+$5</button>'
+        + '<button class="btn gold" id="deal-btn">DEAL</button>'
+        + '<button class="btn small" id="new-shoe">New shoe</button></div>';
+    } else if (g.state === "player") {
+      html += '<div class="answers">'
+        + '<button class="btn" data-play="hit">HIT</button>'
+        + '<button class="btn" data-play="stand">STAND</button>'
+        + '<button class="btn" data-play="double"' + (g.canDouble() ? "" : " disabled") + '>DOUBLE</button>'
+        + '<button class="btn" data-play="split"' + (g.canSplit() ? "" : " disabled") + '>SPLIT</button>'
+        + '<button class="btn" data-play="surrender"' + (g.canSurrender() ? "" : " disabled") + '>SURRENDER</button>'
+        + '</div>';
+    }
+
+    html += '<div class="row" style="margin-top:16px">'
+      + '<button class="btn small" id="quiz-btn">TRUE COUNT? (T)</button></div>';
+
+    if (g.quiz) {
+      html += '<div class="panel" style="margin-top:14px">';
+      if (g.quiz.result === null) {
+        html += '<p class="center">What is the true count?</p>'
+          + '<div class="row" style="margin-top:10px">'
+          + '<input id="quiz-input" type="text" inputmode="numeric" placeholder="e.g. 2 or -1" '
+          + 'style="padding:12px 16px; border-radius:10px; border:1px solid var(--dark-gray); '
+          + 'background:var(--panel-light); color:var(--white); font-size:18px; width:180px; text-align:center">'
+          + '<button class="btn gold" id="quiz-submit">Submit</button></div>';
+      } else {
+        html += '<div class="feedback ' + (g.quiz.result ? "ok" : "bad") + '">'
+          + '<div class="verdict ' + (g.quiz.result ? "ok-text" : "bad-text") + '">'
+          + (g.quiz.result ? "CORRECT" : "WRONG — it was " + g.quiz.answer) + '</div>'
+          + '<div>Accuracy ' + (g.quizStats.asked ? Math.round(100 * g.quizStats.right / g.quizStats.asked) : 0)
+          + '% &nbsp; streak ' + g.quizStats.streak + '</div></div>'
+          + '<div class="row" style="margin-top:10px"><button class="btn small" id="quiz-close">Close</button></div>';
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+    $("#play-body").innerHTML = html;
+  },
+
+  /* ------------------------------------------------------------- charts */
+  renderChart(which) {
+    const chart = which === "basic" ? BASIC_STRATEGY : DEVIATION;
+    $("#chart-title").textContent = which === "basic" ? "BASIC STRATEGY (S17)" : "DEVIATIONS (S17)";
+    const BASE_CELLS = BASIC_STRATEGY;
+    const cellClass = (cell, section, key, i) => {
+      if (!cell) return "blank";
+      if (isIndex(cell)) {
+        // the deviation only changes the decision, not the colour: the cell
+        // keeps the basic chart's colour and the index is written in yellow
+        const base = BASE_CELLS[section] && BASE_CELLS[section][key] ? BASE_CELLS[section][key][i] : null;
+        return "idx " + (base && base !== BLANK ? String(base).replace("/", "") : "");
+      }
+      return cell.replace("/", "");
+    };
+    // The index is written as the PDF writes it ("6+", "-1-"), not lower-cased.
+    const cellText = (cell) => {
+      if (!cell) return "";
+      if (cell === "Ds") return "Ds";
+      if (cell === "SUR") return "SUR";
+      if (cell === "Y/N") return "Y/N";
+      return cell;
+    };
+    // A row with nothing in it is not part of the chart (the PDFs list no
+    // surrender on 14, for instance) and is left out rather than drawn empty.
+    const hasSomething = (row) => row.some(cell => cell !== BLANK && cell !== "" && cell != null);
+    const table = (title, section, keys) => {
+      const rows = keys.filter(key => hasSomething(chart[section][key]));
+      if (!rows.length) return '';
+      let h = '<h2 style="margin-top:22px">' + title + '</h2><div class="chart-scroll"><table class="chart">';
+      h += '<tr><th></th>' + UP_CARDS.map(u => '<th>' + u + '</th>').join('') + '</tr>';
+      // The PDFs run from the top down (pairs A-A first, hard 17 first), so the
+      // keys are taken in the order they are written, not sorted by the engine.
+      for (const key of rows) {
+        const row = chart[section][key];
+        h += '<tr><td class="rowhead">' + esc(key) + '</td>';
+        row.forEach((cell, i) => {
+          h += '<td class="' + cellClass(cell, section, key, i) + '">' + cellText(cell) + '</td>';
+        });
+        h += '</tr>';
+      }
+      h += '</table></div>';
+      return h;
+    };
+
+    let html = '<div class="panel">';
+    // Written order, top to bottom, exactly as on the PDF: pairs A-A down to
+    // 2-2, soft A-9 down to A-2, hard 17 down to 8, surrender 16 then 15.
+    const keysOf = (section) => ROW_ORDER[section].filter(key => chart[section][key]);
+    html += table("PAIRS", "pair", keysOf("pair"));
+    html += table("SOFT TOTALS", "soft", keysOf("soft"));
+    html += table("HARD TOTALS", "hard", keysOf("hard"));
+    html += table("LATE SURRENDER", "surrender", keysOf("surrender"));
+    html += '<p class="center" style="margin-top:18px">Insurance / even money: <b>'
+      + (which === "basic" ? "DON'T TAKE" : "TAKE AT 3+") + '</b></p>';
+    html += '<div class="legend">'
+      + '<span><i class="swatch" style="background:#2b3a52"></i>H hit</span>'
+      + '<span><i class="swatch" style="background:#7a2b2b"></i>S stand</span>'
+      + '<span><i class="swatch" style="background:#7a5a1f"></i>D double</span>'
+      + '<span><i class="swatch" style="background:#5c4a1f"></i>Ds double / stand</span>'
+      + '<span><i class="swatch" style="background:#4a2b5c"></i>SUR surrender</span>'
+      + '<span><i class="swatch" style="background:#1f5c3a"></i>Y split</span>'
+      + '<span><i class="swatch" style="background:#3a3e46"></i>N no split</span>'
+      + '<span><i class="swatch" style="background:#2f5c4a"></i>Y/N split if DAS</span>'
+      + '<span><i class="swatch" style="background:#1f4a5c"></i>index</span>'
+      + '<span><i class="swatch" style="background:#1f4a5c; box-shadow:inset 0 0 0 2px #ffe800"></i>index: yellow letters, the basic colour underneath</span>'
+      + '</div>';
+    html += '</div>';
+    $("#chart-body").innerHTML = html;
+    this.go("chart");
+  }
+};
+
+/* =========================================================================
+   EVENTS
+   ========================================================================= */
+/* One listener for the whole page. It is on the capture phase and it ignores
+   disabled buttons, so a rebuilt screen never needs its own handlers. */
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest && ev.target.closest(
+    "button, [data-go], [data-chart], [data-train], [data-answer], [data-decks], [data-cc], [data-play], [data-bet]");
+  if (!t) return;
+  if (t.disabled) return;
+  handleAction(t);
+}, true);
+
+function handleAction(t) {
+  if (t.id === "bookmark-btn") {
+    $("#bookmark-dropdown").classList.toggle("open");
+    return;
+  }
+  if (t.dataset.chart) {
+    $("#bookmark-dropdown").classList.remove("open");
+    App.renderChart(t.dataset.chart);
+    return;
+  }
+  if (t.dataset.go) { App.go(t.dataset.go); return; }
+  if (t.dataset.train) {
+    const mode = t.dataset.train;
+    if (mode === "stats") { App.go("stats"); return; }
+    if (mode === "through_deck") { App.td = new ThroughDeckRound(); App.go("through_deck"); return; }
+    App.startDrill(mode);
+    return;
+  }
+  if (t.dataset.answer) { App.answerDrill(t.dataset.answer); return; }
+  if (t.id === "next-q") { App.nextQuestion(); return; }
+  if (t.dataset.decks) {
+    App.cc.deckCount = parseInt(t.dataset.decks, 10);
+    App.cc.remaining = App.cc.deckCount;
+    App.cc.running = 0;
+    App.renderCardcount();
+    return;
+  }
+  if (t.dataset.cc) {
+    const cc = App.cc;
+    if (t.dataset.cc === "up") cc.running += 1;
+    if (t.dataset.cc === "down") cc.running -= 1;
+    if (t.dataset.cc === "deck" && cc.remaining > 0) cc.remaining -= 1;
+    if (t.dataset.cc === "reset") { cc.remaining = cc.deckCount; cc.running = 0; }
+    if (t.dataset.cc === "back") { cc.deckCount = null; }
+    App.renderCardcount();
+    return;
+  }
+  if (t.id === "reset-stats") { App.confirmStats("reset"); return; }
+  if (t.id === "forget-memory") { App.confirmStats("forget"); return; }
+  if (t.id === "td-next") { App.tdPress(); return; }
+  if (t.id === "td-restart") { App.td.restart(); App.renderThrough(); return; }
+  if (t.id === "td-stats") { App.go("times"); return; }
+  if (t.id === "td-times") { App.go("times"); return; }
+  if (t.id === "clear-times") {
+    const box = $("#times-confirm");
+    box.innerHTML = '<div class="confirm"><p style="margin:0 0 12px">Clear every saved time? This cannot be undone.</p>'
+      + '<div class="row"><button class="btn" id="clear-yes">Yes, clear</button>'
+      + '<button class="btn" id="clear-no">Cancel</button></div></div>';
+    $("#clear-no").onclick = () => { box.innerHTML = ""; };
+    $("#clear-yes").onclick = () => { Store.remove(TIMES_KEY); App.renderTimes(); toast("Times cleared."); };
+    return;
+  }
+  if (t.id === "deal-btn") { App.play.deal(); App.renderPlay(); return; }
+  if (t.id === "new-shoe") { App.play.newShoe(); App.play.state = "betting"; App.renderPlay(); return; }
+  if (t.dataset.bet) {
+    const g = App.play;
+    g.bet = clamp(g.bet + parseInt(t.dataset.bet, 10), PLAY_RULES.minBet, PLAY_RULES.maxBet);
+    App.renderPlay();
+    return;
+  }
+  if (t.dataset.play) {
+    const g = App.play;
+    const action = t.dataset.play;
+    if (action === "hit") g.hit();
+    if (action === "stand") g.stand();
+    if (action === "double") g.double();
+    if (action === "split") g.split();
+    if (action === "surrender") g.surrender();
+    App.renderPlay();
+    return;
+  }
+  if (t.id === "quiz-btn") { App.play.askQuiz(); App.renderPlay(); return; }
+  if (t.id === "quiz-submit") {
+    const input = $("#quiz-input");
+    const value = input ? input.value.trim() : "";
+    if (value === "" || Number.isNaN(Number(value))) { toast("Type a number."); return; }
+    App.play.submitQuiz(value);
+    App.renderPlay();
+    return;
+  }
+  if (t.id === "quiz-close") { App.play.quiz = null; App.renderPlay(); return; }
+}
+
+/* keyboard shortcuts */
+document.addEventListener("keydown", (ev) => {
+  const tag = (ev.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea") {
+    if (ev.key === "Enter" && ev.target.id === "quiz-input") {
+      const btn = $("#quiz-submit");
+      if (btn) btn.click();
+    }
+    return;
+  }
+  const key = ev.key;
+
+  if (App.screen === "menu") {
+    if (key === "1") App.go("play");
+    else if (key === "2") App.go("cardcount");
+    else if (key === "3") App.go("trainer");
+    else if (key === "c" || key === "C") $("#bookmark-dropdown").classList.toggle("open");
+    return;
+  }
+  if (App.screen === "trainer") {
+    if (key === "1") App.startDrill("basic");
+    else if (key === "2") App.startDrill("deviations");
+    else if (key === "3") App.go("stats");
+    else if (key === "4") { if (!$("#review-btn").disabled) App.startDrill("review"); }
+    else if (key === "5") { App.td = new ThroughDeckRound(); App.go("through_deck"); }
+    else if (key === "Escape") App.go("menu");
+    return;
+  }
+  if (App.screen === "drill") {
+    const d = App.drill;
+    if (!d) return;
+    if (key === "Escape") { App.go("trainer"); return; }
+    if (d.answered) {
+      if (key === "Enter" || key === " ") { ev.preventDefault(); App.nextQuestion(); }
+      return;
+    }
+    const q = d.trainer.question;
+    const idx = parseInt(key, 10) - 1;
+    if (q && idx >= 0 && idx < q.legal.length) App.answerDrill(q.legal[idx]);
+    return;
+  }
+  if (App.screen === "cardcount") {
+    const cc = App.cc;
+    if (cc.deckCount === null) { if (key === "Escape") App.go("menu"); return; }
+    if (key === "ArrowUp") { cc.running += 1; App.renderCardcount(); }
+    else if (key === "ArrowDown") { cc.running -= 1; App.renderCardcount(); }
+    else if (key === "Enter") { if (cc.remaining > 0) cc.remaining -= 1; App.renderCardcount(); }
+    else if (key === "r" || key === "R") { cc.remaining = cc.deckCount; cc.running = 0; App.renderCardcount(); }
+    else if (key === "Escape") { cc.deckCount = null; App.renderCardcount(); }
+    return;
+  }
+  if (App.screen === "through_deck") {
+    if (!App.td) App.td = new ThroughDeckRound();
+    if (key === "Enter" || key === " ") { ev.preventDefault(); App.tdPress(); }
+    else if (key === "r" || key === "R") { App.td.restart(); App.renderThrough(); }
+    else if (key === "s" || key === "S") App.go("times");
+    else if (key === "Escape") App.go("trainer");
+    return;
+  }
+  if (App.screen === "play") {
+    if (key === "t" || key === "T") { App.play.askQuiz(); App.renderPlay(); }
+    else if (key === "Escape") App.go("menu");
+    return;
+  }
+  if (App.screen === "chart") {
+    if (key === "1") App.renderChart("basic");
+    else if (key === "2") App.renderChart("deviations");
+    else if (key === "Escape") App.go("menu");
+    return;
+  }
+  if (key === "Escape") App.go("menu");
+});
+
+/* the through-the-deck stopwatch
+   The clock is the only thing that changes between cards, so only the clock is
+   touched here - redrawing the page would rebuild the NEXT CARD button under
+   the finger and lose presses. */
+setInterval(() => {
+  if (App.screen === "through_deck" && App.td && App.td.state === "running") {
+    App.td.tick();
+    const badge = $("#td-badge");
+    if (badge) badge.innerHTML = "cards left <b>" + App.td.cardsLeft + "</b>";
+    const timeEl = $("#td-body .td-time .v");
+    if (timeEl) timeEl.textContent = formatTime(App.td.elapsed);
+  }
+}, 100);
+
+/* boot */
+App.go("menu");
+
+/* #deck: open straight on the through-the-deck drill (handy for a quick look) */
+if (location.hash === "#deck") {
+  // ensure DOM is ready before navigating
+  const tryGo = () => {
+    const el = $("#screen-through");
+    if (el) {
+      App.go("through_deck");
+      for (let i = 0; i < 3; i++) { const b = $("#td-next"); if (b) b.click(); }
+    } else {
+      setTimeout(tryGo, 50);
+    }
+  };
+  tryGo();
+}
+</script>
+</body>
+</html>
