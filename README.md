@@ -1,2 +1,2 @@
 # blackjack-pro
-Blackjack Hi-Lo trainer for
+Blackjack Hi-Lo trainer
